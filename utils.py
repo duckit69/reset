@@ -182,12 +182,23 @@ def extract_eda_features(eda_window, fs=4):
     # Stress increases amplitude of SCR responses
     scr_amplitudes = info.get("SCR_Amplitude", [])
 
-    if len(scr_amplitudes) > 0:
-        mean_scr_amp = np.mean(scr_amplitudes)   # TOP PRIORITY Feature
-        max_scr_amp = np.max(scr_amplitudes)
+    if scr_amplitudes is not None and len(scr_amplitudes) > 0:
+        scr_amplitudes = np.array(scr_amplitudes)
+
+        # Remove NaNs and inf values
+        scr_amplitudes = scr_amplitudes[
+            np.isfinite(scr_amplitudes)
+        ]
+
+        if len(scr_amplitudes) > 0:
+            mean_scr_amp = np.mean(scr_amplitudes)
+            max_scr_amp = np.max(scr_amplitudes)
+        else:
+            mean_scr_amp = 0.0
+            max_scr_amp = 0.0
     else:
-        mean_scr_amp = 0
-        max_scr_amp = 0
+        mean_scr_amp = 0.0
+        max_scr_amp = 0.0
 
     # SCR rate (peaks per minute)
     window_minutes = len(eda_window) / fs / 60
@@ -500,3 +511,111 @@ def build_wesad_eda_dataset_parquet(output_path="wesad_eda_dataset.parquet"):
     print(f"Saved to: {output_path}")
 
     return df
+
+def validate_wesad_dataset(df):
+    """
+    Perform sanity checks on the final WESAD EDA dataset.
+
+    Checks:
+    -------
+    1. Missing values (NaN)
+    2. Infinite values
+    3. Constant (zero-variance) features
+    4. Near-zero variance features
+    5. Basic descriptive statistics
+
+    Assumes:
+    --------
+    - 'subject_id' column exists
+    - 'label' column exists
+    """
+
+    print("=" * 60)
+    print("DATASET VALIDATION REPORT")
+    print("=" * 60)
+
+    # ---------------------------------------------------------
+    # Separate feature columns
+    # ---------------------------------------------------------
+    feature_cols = [
+        col for col in df.columns
+        if col not in ["subject_id", "label"]
+    ]
+
+    X = df[feature_cols]
+
+    # ---------------------------------------------------------
+    # 1. Check NaNs
+    # ---------------------------------------------------------
+    nan_counts = X.isna().sum()
+    total_nans = nan_counts.sum()
+
+    print("\n[1] Missing Values (NaN)")
+    print("Total NaNs:", total_nans)
+
+    if total_nans > 0:
+        print("NaNs per feature:")
+        print(nan_counts[nan_counts > 0])
+    else:
+        print("No NaN values detected.")
+
+    # ---------------------------------------------------------
+    # 2. Check Infinite values
+    # ---------------------------------------------------------
+    inf_mask = np.isinf(X.values)
+    total_infs = np.sum(inf_mask)
+
+    print("\n[2] Infinite Values")
+    print("Total infinite values:", total_infs)
+
+    if total_infs > 0:
+        print("⚠ Infinite values detected.")
+    else:
+        print("No infinite values detected.")
+
+    # ---------------------------------------------------------
+    # 3. Zero-variance (constant) features
+    # ---------------------------------------------------------
+    variances = X.var()
+    constant_features = variances[variances == 0].index.tolist()
+
+    print("\n[3] Constant Features (Zero Variance)")
+    if len(constant_features) > 0:
+        print("⚠ Constant features found:")
+        print(constant_features)
+    else:
+        print("No constant features detected.")
+
+    # ---------------------------------------------------------
+    # 4. Near-zero variance features
+    # ---------------------------------------------------------
+    near_zero_features = variances[variances < 1e-6].index.tolist()
+
+    print("\n[4] Near-Zero Variance Features")
+    if len(near_zero_features) > 0:
+        print("⚠ Near-zero variance features:")
+        print(near_zero_features)
+    else:
+        print("No near-zero variance features detected.")
+
+    # ---------------------------------------------------------
+    # 5. Descriptive statistics
+    # ---------------------------------------------------------
+    print("\n[5] Feature Distribution Summary")
+    print(X.describe())
+
+    print("\nValidation Complete.")
+    print("=" * 60)
+
+def print_labels_per_subject(df):
+    labels_per_subject = {
+        subj: df.loc[df["subject_id"] == subj, "label"].to_numpy()
+        for subj in df["subject_id"].unique()
+    }
+
+    for subj, labels in labels_per_subject.items():   # iterate over both key and value
+        print(f"Subject: {subj}")
+        print(f'All labels: {len(labels)}')
+        print(f'Stress: {np.sum(labels)}')
+        print(f'Non-Stress: {len(labels) - np.sum(labels)}')
+        print()  # blank line for readability

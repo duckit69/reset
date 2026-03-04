@@ -1,0 +1,64 @@
+{
+  "format": "model_blob_v1",
+  "header_bytes": 32,
+  "total_bytes": 323,
+  "seq": 1772458713,
+  "timestamp_unix": 1772458713,
+  "flags": 1,
+  "threshold_global": 0.41999999999999993,
+  "bias": -0.6827777028083801,
+  "weights": [
+    1.8737666606903076,
+    0.7209649682044983,
+    -0.7609761953353882,
+    -0.7609761953353882,
+    -0.6060748100280762,
+    0.1786254197359085,
+    -1.2342593669891357,
+    -0.6040546894073486,
+    -1.302295446395874,
+    1.6962997913360596,
+    2.061702013015747,
+    0.36036017537117004
+  ],
+  "info": {
+    "n_features": 12,
+    "feature_cols": [
+      "mean_tonic",
+      "tonic_slope",
+      "scr_count",
+      "scr_rate",
+      "mean_scr_amp",
+      "phasic_auc",
+      "std_tonic",
+      "max_scr_amp",
+      "avg_interval",
+      "raw_std",
+      "mean_abs_derivative",
+      "signal_range"
+    ],
+    "normalization": {
+      "type": "subjectwise_zscore",
+      "group_col": "subject_id",
+      "eps": 1e-08,
+      "std_ddof": 0
+    },
+    "payload_tlv_types": [
+      1,
+      2,
+      16,
+      17,
+      18
+    ],
+    "sizes": {
+      "features_utf8_bytes": 141,
+      "norm_json_bytes": 79,
+      "weights_bytes": 48,
+      "bias_bytes": 4,
+      "threshold_bytes": 4,
+      "payload_bytes": 291
+    }
+  },
+  "crc32_payload": 2650322307,
+  "crc32_header": 1772078504
+}

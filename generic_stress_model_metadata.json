@@ -1,0 +1,31 @@
+{
+  "feature_cols": [
+    "mean_tonic",
+    "tonic_slope",
+    "scr_count",
+    "scr_rate",
+    "mean_scr_amp",
+    "phasic_auc",
+    "std_tonic",
+    "max_scr_amp",
+    "avg_interval",
+    "raw_std",
+    "mean_abs_derivative",
+    "signal_range"
+  ],
+  "normalization": {
+    "type": "subjectwise_zscore",
+    "group_col": "subject_id",
+    "eps": 1e-08,
+    "std_ddof": 0
+  },
+  "threshold_global": 0.41999999999999993,
+  "oof_metrics": {
+    "f1": 0.85,
+    "tp": 272,
+    "fp": 66,
+    "fn": 30,
+    "tn": 647
+  },
+  "model_type": "LogisticRegression(liblinear, class_weight=balanced)"
+}
