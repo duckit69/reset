@@ -44,6 +44,19 @@ static const uint8_t TYPE_WEIGHTS   = 0x10;
 static const uint8_t TYPE_BIAS      = 0x11;
 static const uint8_t TYPE_THRESHOLD = 0x12;
 
+// ---------- FORWARD STRUCTS ----------
+struct Model;  // Forward decl
+struct RunningNorm;  // Forward decl
+
+// ---------- Little-endian helpers  ----------
+static uint16_t read_u16_le(const uint8_t* p);
+static uint32_t read_u32_le(const uint8_t* p);
+static float read_f32_le(const uint8_t* p);
+
+// ---------- Math ----------
+static float sigmoid_fast(float x);
+static float lr_predict_proba(const Model* m, const float* z);
+
 // ---------- Little-endian helpers ----------
 static uint16_t read_u16_le(const uint8_t* p) {
   return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
@@ -82,11 +95,8 @@ struct RunningNorm {
     }
   }
 
-  // Update running stats with raw x, then output z-scored vector z.
-  // If n < 2, std is not stable; we return z=0 for safety.
   void update_and_zscore(const float* x, float* z, uint8_t nf, float eps=1e-8f) {
     n += 1;
-
     for (int i = 0; i < nf; i++) {
       float delta = x[i] - mean[i];
       mean[i] += delta / (float)n;
@@ -96,7 +106,7 @@ struct RunningNorm {
       if (n < 2) {
         z[i] = 0.0f;
       } else {
-        float var = m2[i] / (float)n;         // ddof=0 behavior
+        float var = m2[i] / (float)n;         // ddof=0
         float std = sqrtf(var + eps);
         z[i] = (x[i] - mean[i]) / std;
       }
@@ -108,8 +118,6 @@ static RunningNorm g_norm[N_WORKERS];
 
 // ---------- Math ----------
 static float sigmoidf_fast(float x) {
-  // Standard sigmoid; OK for ESP32 POC.
-  // For speed later: approx sigmoid or LUT.
   return 1.0f / (1.0f + expf(-x));
 }
 
@@ -118,6 +126,7 @@ static float lr_predict_proba(const Model& m, const float* z) {
   for (int i = 0; i < m.n_features; i++) s += m.w[i] * z[i];
   return sigmoidf_fast(s);
 }
+
 
 // ---------- Parsing the model blob ----------
 static bool parse_model_blob(const uint8_t* buf, size_t len, String& err) {
